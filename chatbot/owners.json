@@ -1,0 +1,27 @@
+{
+  "_help": "reply_to_all=false (default): groups me owner ko tabhi reply jab wo bot ko @mention kare ya bot ke message ko reply kare. true: owner ke har message ka reply. DM me hamesha reply.",
+  "reply_to_all": false,
+  "owners": [
+    {
+      "id": 7185778863,
+      "role": "main_owner",
+      "gender": "male",
+      "call": ["Sir", "Boss"],
+      "extra": ""
+    },
+    {
+      "id": 8556154047,
+      "role": "owner",
+      "gender": "female",
+      "call": ["Mam"],
+      "extra": ""
+    },
+    {
+      "id": 8661302468,
+      "role": "owner",
+      "gender": "male",
+      "call": ["Sir"],
+      "extra": ""
+    }
+  ]
+}
