@@ -123,14 +123,18 @@ async def _chatbot_view(chat_id: int):
         f"• <b>Status:</b> {'ON ✅' if on else 'OFF ❌'}\n"
         f"• <b>Roast Mode:</b> {'ON ✅' if flags['roast'] else 'OFF ❌'}\n"
         f"• <b>Flirty Mode:</b> {'ON ✅' if flags['flirt'] else 'OFF ❌'}\n"
-        f"• <b>Memory:</b> {'ON ✅' if flags['memory'] else 'OFF ❌'}"
+        f"• <b>Memory:</b> {'ON ✅' if flags['memory'] else 'OFF ❌'}\n"
+        f"• <b>Style Learning:</b> {'ON ✅' if flags['style'] else 'OFF ❌'}"
     )
     rows = [
         [b(f"{_pill(on)} Chatbot", cb="cfg:bot:main", style=_style(on))],
         [
             b(f"{_pill(flags['roast'])} Roast", cb="cfg:bot:roast", style=_style(flags["roast"])),
             b(f"{_pill(flags['flirt'])} Flirt", cb="cfg:bot:flirt", style=_style(flags["flirt"])),
+        ],
+        [
             b(f"{_pill(flags['memory'])} Memory", cb="cfg:bot:memory", style=_style(flags["memory"])),
+            b(f"{_pill(flags['style'])} Style", cb="cfg:bot:style", style=_style(flags["style"])),
         ],
         [b("◀️ Back", cb="cfg:main", style="primary", icon="back"), b("✖️ Close", cb="close", style="danger", icon="close")],
     ]
@@ -278,7 +282,7 @@ async def cb_settings(client: Client, query: CallbackQuery):
         sub = parts[2]
         if sub == "main":
             await set_chatbot(chat_id, not await get_chatbot(chat_id))
-        elif sub in ("roast", "flirt", "memory"):
+        elif sub in ("roast", "flirt", "memory", "style"):
             flags = await chatmind.get_flags(chat_id)
             await chatmind.set_flag(chat_id, sub, not flags[sub])
         text, rows = await _chatbot_view(chat_id)

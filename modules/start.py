@@ -318,7 +318,7 @@ Miss Cherry chats with your members!
 <b>Commands:</b>
 - <code>/chatbot on</code> — Enable
 - <code>/chatbot off</code> — Disable (default)
-- <code>/chatbot roast|flirt|memory on|off</code> — Modes
+- <code>/chatbot roast|flirt|memory|style on|off</code> — Modes
 - <code>/mymemory</code> | <code>/forgetme</code> — User memory
 - <code>/dmchat on|off</code> — Public DM chat (owner)
 

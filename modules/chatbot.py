@@ -124,12 +124,16 @@ def _norm(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
 
 
-_ASSIST_RX = re.compile(r"(?i)(^\s*(zaroor|bilkul|certainly|of course|sure[,!])|madad kar|assist|language model|•|^\s*\d+[.)]\s|^\s*[-*]\s)", re.M)
+_ASSIST_RX = re.compile(
+    r"(?i)(^\s*(zaroor|bilkul|certainly|of course|sure[,!])|madad kar|kya help chahiye|kuch aur chahiye|"
+    r"assist|language model|•|(?:^|\s)\d+[.)]\s|^\s*[-*]\s)",
+    re.M,
+)
 
 
 def _human_ok(text: str) -> bool:
     """Only short, chatty replies are shown to the model as style examples."""
-    return (len(text) <= 160 and text.count("\n") <= 1
+    return (len(text) <= 140 and text.count("\n") <= 1
             and not _ASSIST_RX.search(text) and not re.search(r"\bAI\b", text))
 
 
@@ -180,12 +184,20 @@ class _Data:
                 logger.warning(f"chatbot: dataset not loaded ({e!r}) — running without it")
             self.ready = True
 
-    def local_reply(self, text: str):
+    def local_reply(self, text: str, first_name: str = ""):
         key = _norm(text)
         if not key or len(key.split()) > 5:
             return None
         replies = self.local.get(key)
-        return random.choice(replies) if replies else None
+        if not replies:
+            return None
+        pool = [r for r in replies if _human_ok(r)] or replies
+        ans = _clean(random.choice(pool))
+        fname = chatmind.clean_name(first_name)
+        if fname and fname != "User" and len(ans) <= 45 and " " in ans and random.random() < 0.25:
+            # Occasionally insert user's first name naturally after greeting word
+            ans = re.sub(r"^(hii+|hey+|hello|namaste|arre|haan)\b([!,]?)", rf"\1 {fname}\2", ans, count=1, flags=re.I)
+        return ans
 
     def examples(self, text: str, k: int = EXAMPLES_K) -> list:
         """Most similar dataset chats (first exchange only), one per subcategory."""
@@ -277,7 +289,10 @@ def _clean(reply: str) -> str:
     reply = re.sub(r"(?m)^\s*\[[^\]\n]{1,40}\]\s*:\s*", "", reply)          # "[Cherry]: " tags
     reply = re.sub(r"(?m)^\s*(?:[-•*]|\d+[.)])\s+", "", reply)                 # bullets / numbering
     reply = re.sub(r"\n{2,}", "\n", reply)
-    return reply[:700].strip()
+    reply = reply[:700].strip()
+    if "\n" not in reply and len(reply) <= 95 and reply.endswith(".") and not reply.endswith(".."):
+        reply = reply[:-1].strip()
+    return reply
 
 
 def _safe(text: str) -> str:
@@ -308,7 +323,7 @@ async def generate_reply(history: list, text: str, first_name: str, owner: dict 
 
     # 1. free instant reply for short greetings / goodbyes (never for owners / upset users)
     if not owner and (turn is None or turn.mood in ("neutral", "playful")):
-        local = DATA.local_reply(text)
+        local = DATA.local_reply(text, first_name)
         if local:
             return local, history + [{"role": "user", "content": msg},
                                      {"role": "assistant", "content": local}]
@@ -337,8 +352,10 @@ async def generate_reply(history: list, text: str, first_name: str, owner: dict 
             return _CRISIS_FALLBACK, base
         if owner:
             return _owner_fallback(owner, reason), base
-        best = [] if (turn is not None and turn.skip_examples) else DATA.examples(text, 1)
-        return (best[0][1] if best else "Abhi thoda issue aa gaya yaar 😅 thodi der baad try karo."), base
+        best = [] if (turn is not None and turn.skip_examples) else [
+            (u, a) for u, a in DATA.examples(text, 5) if _human_ok(a)
+        ]
+        return (_clean(best[0][1]) if best else "arre thoda network atak gaya yaar 😅 ek sec baad bolna"), base
 
     return reply, history + [{"role": "assistant", "content": reply}]
 
@@ -349,7 +366,8 @@ async def generate_reply(history: list, text: str, first_name: str, owner: dict 
 _FLAG_TEXT = {
     "roast":  ("😏 Roast mode", "halka dosti wala chheda — sirf usse jo bot se baat kare"),
     "flirt":  ("💫 Flirty mode", "halka, saaf-suthra filmy mazaak — sirf jab user khud shuru kare"),
-    "memory": ("🧠 Memory", "group ka context + har user ke baare me yaad rakhna"),
+    "memory": ("🧠 Memory", "naam + group ka context + har user ke baare me yaad rakhna"),
+    "style":  ("🎨 Style learning", "logo ke baat karne ka andaaz seekh kar natural match karna"),
 }
 
 
@@ -383,7 +401,7 @@ async def cmd_chatbot(client: Client, message: Message):
     await message.reply(
         "Use: <code>/chatbot on|off</code>\n"
         "<code>/chatbot roast on|off</code>\n<code>/chatbot flirt on|off</code>\n"
-        "<code>/chatbot memory on|off</code>")
+        "<code>/chatbot memory on|off</code>\n<code>/chatbot style on|off</code>")
 
 
 @Client.on_message(filters.command("mymemory"))
@@ -393,11 +411,27 @@ async def cmd_mymemory(client: Client, message: Message):
         return
     profile = await chatmind.get_profile(message.chat.id, message.from_user.id)
     facts = profile.get("facts") or []
-    if not facts:
+    name = profile.get("nickname") or profile.get("name") or message.from_user.first_name or ""
+    st = profile.get("style") or {}
+    if not facts and not st and not name:
         return await message.reply("Abhi mujhe tumhare baare me kuch khaas yaad nahi hai 🙂")
-    lines = "\n".join(f"• {html.escape(f)}" for f in facts)
-    await message.reply(f"🧠 <b>Tumhare baare me mujhe ye yaad hai:</b>\n{lines}\n\n"
-                        "<i>Bhulwana ho to /forgetme likho.</i>")
+
+    sections = ["🧠 <b>Tumhare baare me mujhe ye yaad hai:</b>"]
+    if name:
+        nick_note = f" (nickname: <code>{html.escape(profile['nickname'])}</code>)" if profile.get("nickname") else ""
+        sections.append(f"👤 <b>Naam:</b> {html.escape(name)}{nick_note}")
+    if facts:
+        sections.append("\n<b>Facts:</b>\n" + "\n".join(f"• {html.escape(f)}" for f in facts))
+    if isinstance(st, dict) and st.get("n", 0) >= 2:
+        slang = ", ".join(html.escape(w) for w in (st.get("slang") or [])[:6])
+        lang = "English" if st.get("eng", 0) >= 0.65 else "Hinglish"
+        vibe = "Expressive" if st.get("expr", 0) >= 0.35 else "Chill"
+        sline = f"\n🎨 <b>Learned Style:</b> {lang} · {vibe} (avg {int(st.get('avg_len', 30))} chars)"
+        if slang:
+            sline += f"\n• <b>Aam words:</b> <code>{slang}</code>"
+        sections.append(sline)
+    sections.append("\n<i>Bhulwana ho to /forgetme likho.</i>")
+    await message.reply("\n".join(sections))
 
 
 @Client.on_message(filters.command("forgetme"))
@@ -451,14 +485,18 @@ async def _pause(seconds: float):
 
 @Client.on_message(filters.text & ~filters.private & ~filters.service & ~filters.regex(r"^/"), group=12)
 async def group_recorder(client: Client, message: Message):
-    """Keeps the last few group messages in RAM so Cherry knows who is talking (not saved to DB)."""
+    """Keeps the last few group messages in RAM and learns group texting style."""
     user = message.from_user
     if not user or user.is_bot or not message.text:
         return
     if not await get_chatbot(message.chat.id):
         return
-    if (await chatmind.get_flags(message.chat.id))["memory"]:
-        chatmind.note_message(message.chat.id, user.id, user.first_name or "User", message.text)
+    flags = await chatmind.get_flags(message.chat.id)
+    uname = user.first_name or "User"
+    if flags.get("memory"):
+        chatmind.note_message(message.chat.id, user.id, uname, message.text)
+    if flags.get("style", True):
+        chatmind.observe_style(message.chat.id, user.id, uname, message.text, learn_user=False)
 
 
 @Client.on_message(filters.text & ~filters.service & ~filters.regex(r"^/"), group=13)
@@ -501,7 +539,10 @@ async def chatbot_handler(client: Client, message: Message):
     name = user.first_name or "User"
     thread = {"message_thread_id": message.message_thread_id} if getattr(message, "message_thread_id", None) else {}
 
-    # mood / memory / roast / flirt decisions (core/chatmind.py)
+    if not owner and (is_private or (await chatmind.get_flags(chat_id)).get("style", True)):
+        chatmind.observe_style(chat_id, user.id, name, message.text, learn_user=True)
+
+    # mood / memory / roast / flirt / style decisions (core/chatmind.py)
     turn = await chatmind.prepare(chat_id, user.id, name, message.text,
                                   owner=bool(owner), private=is_private)
     if turn.ignore:                        # user keeps being abusive -> stay quiet for a while
