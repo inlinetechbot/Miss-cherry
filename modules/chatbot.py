@@ -40,6 +40,7 @@ from pyrogram.types import Message
 from core import chatmind
 from core.apiprovider import call_llm, has_providers, reset_cooldowns, status_text, stream_llm
 from core.compat import enum_name
+from core.config import cfg
 from core.database import (
     db, set_chatbot, get_chatbot,
     get_chat_history, save_chat_history,
@@ -557,7 +558,7 @@ async def chatbot_handler(client: Client, message: Message):
     # Bot API 9.3–10.4 draft streaming in private chats when Kurigram supports send_message_draft
     use_stream = (
         is_private
-        and os.getenv("CHATBOT_STREAM", "on").strip().lower() not in ("0", "off", "false")
+        and cfg.CHATBOT_STREAM
         and hasattr(client, "send_message_draft")
         and has_providers()
         and (owner or not DATA.local_reply(message.text))

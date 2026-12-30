@@ -40,6 +40,7 @@ import time
 
 import aiohttp
 
+from core.config import cfg
 from core.logger import logger
 
 # ══════════════════════════════════════════════
@@ -52,34 +53,33 @@ from core.logger import logger
 PROVIDERS = [
     {
         "name": "bansos",
-        "base_url": os.getenv("DEEPSEEK_BASE_URL", "https://bansos.gratis/v1"),
-        "model": os.getenv("BANSOS_MODEL", "deepseek-v4.1-flash-1017"),
+        "base_url": cfg.DEEPSEEK_BASE_URL,
+        "model": cfg.BANSOS_MODEL,
         "env": "DEEPSEEK_API_KEY",
     },
     {
         "name": "bansos-extra",
-        "base_url": os.getenv("DEEPSEEK_BASE_URL", "https://bansos.gratis/v1"),
-        "model": os.getenv("BANSOS_MODEL", "deepseek-v4.1-flash-1017"),
+        "base_url": cfg.DEEPSEEK_BASE_URL,
+        "model": cfg.BANSOS_MODEL,
         "env": "BANSOS_API_KEYS",
     },
     {
         "name": "groq",
         "base_url": "https://api.groq.com/openai/v1",
-        "model": os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        "model": cfg.GROQ_MODEL,
         "env": "GROQ_API_KEYS",
     },
     {
         "name": "openrouter",
         "base_url": "https://openrouter.ai/api/v1",
-        "model": os.getenv("OPENROUTER_MODEL", "deepseek/deepseek-chat"),
+        "model": cfg.OPENROUTER_MODEL,
         "env": "OPENROUTER_API_KEYS",
     },
 ]
 
 # "fallback"    -> hamesha upar se shuru; fail hone par agla (default)
 # "round_robin" -> keys baari-baari use hoti hain (load barabar baantne ke liye)
-# Env se bhi badal sakte ho:  API_MODE=round_robin
-MODE = os.getenv("API_MODE", "fallback").strip().lower()
+MODE = cfg.API_MODE.strip().lower()
 
 TIMEOUT = 20          # seconds per key before moving to the next
 MAX_TOKENS = 150      # reply length limit

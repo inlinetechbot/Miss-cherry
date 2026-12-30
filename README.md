@@ -163,22 +163,20 @@ pip install -r requirements.txt
 > **Note:** `kurigram>=2.2.26` installs under the `pyrogram` import namespace. Do not install `pyrogram` or `pyrofork` alongside it in the same environment.
 
 ### 2. Configure Environment
-Copy `.env.example` to `.env` and fill in your credentials:
+Copy `.env.example` to `.env` and fill in only your **secret credentials**:
 ```bash
 cp .env.example .env
 ```
 
-Required variables:
+Secret variables (`.env`):
 - `BOT_TOKEN` — From [@BotFather](https://t.me/BotFather)
 - `API_ID` & `API_HASH` — From [my.telegram.org](https://my.telegram.org)
-- `DATABASE_URL` — MongoDB connection URI (e.g., MongoDB Atlas)
 - `OWNER_ID` — Comma- or space-separated Telegram user IDs
+- `LOG_GROUP_ID` — Log group/channel ID
+- `DATABASE_URL` — MongoDB connection URI
+- `DEEPSEEK_API_KEY` (and optional `BANSOS_API_KEYS`, `GROQ_API_KEYS`, `OPENROUTER_API_KEYS`)
 
-Optional AI & UI variables:
-- `DEEPSEEK_API_KEY`, `BANSOS_API_KEYS`, `GROQ_API_KEYS`, `OPENROUTER_API_KEYS` (comma-separated keys supported for automatic fallback/rotation)
-- `API_MODE` (`fallback` or `round_robin`), `CHATBOT_STREAM` (`on` / `off`)
-- `RICH_BUTTONS` (`on` / `off`), `BUTTON_ICONS` (JSON map of custom emoji IDs)
-- `LOG_GROUP_ID`, `START_IMG`, `SUPPORT_LINK`, `UPDATE_LINK`, `DOCS_URL`
+Non-secret settings (`DATABASE_NAME`, `BOT_NAME`, `START_IMG`, `RICH_BUTTONS`, `SUPPORT_LINK`, `UPDATE_LINK`, `DOCS_URL`, `API_MODE`, `CHATBOT_STREAM`, models) are configured directly in [`core/config.py`](core/config.py).
 
 ### 3. Run Locally
 ```bash
