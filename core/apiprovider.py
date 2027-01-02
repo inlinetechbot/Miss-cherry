@@ -53,7 +53,7 @@ from core.logger import logger
 PROVIDERS = [
     {
         "name": "groq",
-        "base_url": cfg.https://api.groq.com/openai/v1,
+        "base_url": "https://api.groq.com/openai/v1,
         "model": cfg.GROQ_MODEL,
         "env": "GROQ_API_KEYS",
     },
