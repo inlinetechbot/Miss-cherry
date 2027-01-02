@@ -52,10 +52,10 @@ from core.logger import logger
 #   env       : env variable ka naam jisme  key1,key2,key3  rakhi hain
 PROVIDERS = [
     {
-        "name": "bansos",
-        "base_url": cfg.DEEPSEEK_BASE_URL,
-        "model": cfg.BANSOS_MODEL,
-        "env": "DEEPSEEK_API_KEY",
+        "name": "groq",
+        "base_url": cfg.https://api.groq.com/openai/v1,
+        "model": cfg.GROQ_MODEL,
+        "env": "GROQ_API_KEYS",
     },
     {
         "name": "bansos-extra",
