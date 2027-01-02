@@ -58,22 +58,22 @@ PROVIDERS = [
         "env": "GROQ_API_KEYS",
     },
     {
-        "name": "bansos-extra",
-        "base_url": cfg.DEEPSEEK_BASE_URL,
-        "model": cfg.BANSOS_MODEL,
-        "env": "BANSOS_API_KEYS",
-    },
-    {
-        "name": "groq",
-        "base_url": "https://api.groq.com/openai/v1",
-        "model": cfg.GROQ_MODEL,
-        "env": "GROQ_API_KEYS",
-    },
-    {
         "name": "openrouter",
         "base_url": "https://openrouter.ai/api/v1",
         "model": cfg.OPENROUTER_MODEL,
         "env": "OPENROUTER_API_KEYS",
+    },
+    {
+        "name": "bansos",
+        "base_url": cfg.DEEPSEEK_BASE_URL,
+        "model": cfg.BANSOS_MODEL,
+        "env": "DEEPSEEK_API_KEY",
+    },
+    {
+        "name": "bansos-extra",
+        "base_url": cfg.DEEPSEEK_BASE_URL,
+        "model": cfg.BANSOS_MODEL,
+        "env": "BANSOS_API_KEYS",
     },
 ]
 

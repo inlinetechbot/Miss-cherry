@@ -1,15 +1,20 @@
 # ╔══════════════════════════════════════════╗
-# ║   Miss Cherry - Rich Message Buttons     ║
-# ║   Telegram Bot API 10.3  (Kurigram)      ║
+# ║   Miss Cherry - Rich Message UI Engine   ║
+# ║   Telegram Bot API 10.1–10.5 (Kurigram)  ║
 # ╚══════════════════════════════════════════╝
 #
-# Rich Messages (Bot API 10.1+) carry their buttons INSIDE the message:
-#     <tg-button-row><tg-button type="callback_data" style="success" data="x">Text</tg-button></tg-button-row>
-# Needs Kurigram >= 2.2.26 (Client.send_rich_message / types.InputRichMessage).
+# Supports Bot API 10.x Rich Message blocks inside InputRichMessage(html=...):
+#   • Section Headings : <h1>..<h6>   (RichBlockSectionHeading)
+#   • Pullquotes       : <aside>      (RichBlockPullQuotation, optional <cite>)
+#   • Blockquotes      : <blockquote> & <blockquote expandable>
+#   • Details/Accordion: <details><summary>...</summary>...</details> (RichBlockDetails)
+#   • Tables           : <table><thead>/<tbody><tr><th>/<td> (RichBlockTable)
+#   • Lists            : <ul> / <ol>  (RichBlockList)
+#   • Dividers         : <hr/>        (RichBlockDivider)
+#   • Rich Buttons     : <tg-button-row><tg-button ...> (style + disabled + tg-emoji)
 #
-# Every menu is described ONCE as `rows` (list of rows of button dicts, see b()).
-# send_menu()/edit_menu() render it as a Rich Message and automatically fall
-# back to a normal inline keyboard if rich messages are unavailable/rejected.
+# Classic fallback automatically downgrades rich-only tags (<h1>, <aside>,
+# <details>, <table>, <ul>, <hr/>) into valid classic Telegram HTML.
 
 import html as _html
 import re
@@ -34,6 +39,48 @@ _BAD_URLS = {"https://t.me", "https://github.com", "https:", "https://", "http:/
 
 def rich_enabled() -> bool:
     return RICH_AVAILABLE and cfg.RICH_BUTTONS
+
+
+# ── Rich UI Block Helpers ──────────────────────────────────────────────────
+def heading(text: str, level: int = 3) -> str:
+    lvl = max(1, min(6, int(level)))
+    return f"<h{lvl}>{text}</h{lvl}>"
+
+
+def pullquote(text: str, cite: str = "") -> str:
+    cite_html = f"<cite>{cite}</cite>" if cite else ""
+    return f"<aside>{text}{cite_html}</aside>"
+
+
+def blocknote(text: str, expandable: bool = False) -> str:
+    tag = "<blockquote expandable>" if expandable else "<blockquote>"
+    return f"{tag}{text}</blockquote>"
+
+
+def details(summary: str, body: str) -> str:
+    return f"<details><summary>{summary}</summary>{body}</details>"
+
+
+def divider() -> str:
+    return "<hr/>"
+
+
+def bullet_list(items: list, ordered: bool = False) -> str:
+    tag = "ol" if ordered else "ul"
+    lis = "".join(f"<li>{it}</li>" for it in items if str(it).strip())
+    return f"<{tag}>{lis}</{tag}>" if lis else ""
+
+
+def table(headers: list, rows: list) -> str:
+    head = ""
+    if headers:
+        ths = "".join(f"<th>{h}</th>" for h in headers)
+        head = f"<thead><tr>{ths}</tr></thead>"
+    trs = "".join(
+        "<tr>" + "".join(f"<td>{cell}</td>" for cell in r) + "</tr>"
+        for r in rows
+    )
+    return f"<table>{head}<tbody>{trs}</tbody></table>"
 
 
 # ── button spec ────────────────────────────────────────────────────────────
@@ -127,15 +174,36 @@ def _close_quote(lines: list, expandable: bool) -> str:
     return "<blockquote>" + "".join(f"<p>{ln}</p>" for ln in lines) + "</blockquote>"
 
 
+_PASSTHROUGH_BLOCK_RX = re.compile(
+    r"^(?:<h[1-6]>.*</h[1-6]>|<aside>.*</aside>|<details>.*</details>|"
+    r"<table>.*</table>|<ul>.*</ul>|<ol>.*</ol>|<hr\s*/?>|<pre>.*</pre>)$",
+    re.I | re.S,
+)
+_MULTI_START_RX = re.compile(r"^<(aside|details|table|ul|ol|pre)\b[^>]*>", re.I)
+
+
 def text_to_rich(text: str) -> str:
-    """Telegram-HTML text (b/i/code/a/blockquote + newlines) -> Rich HTML paragraphs.
-    Multi-line <blockquote> and <blockquote expandable> are supported."""
+    """Convert Telegram/Rich HTML text into block-valid Rich Message HTML.
+    Supports headings (h1-h6), pullquotes (<aside>), blocknotes (<blockquote> /
+    <blockquote expandable>), <details>, <table>, <ul>/<ol>, <hr/>, <pre>, and paragraphs."""
     out = []
-    quote = None            # list of lines while inside a multi-line blockquote
+    quote = None
     expandable = False
+    block_buf = None
+    block_tag = ""
+
     for raw in (text or "").split("\n"):
         line = raw.strip()
-        if quote is not None:                       # inside a quote
+
+        if block_buf is not None:
+            block_buf.append(line)
+            if f"</{block_tag}>" in line.lower():
+                out.append("\n".join(x for x in block_buf if x))
+                block_buf = None
+                block_tag = ""
+            continue
+
+        if quote is not None:
             if "</blockquote>" in line:
                 head, _, tail = line.partition("</blockquote>")
                 if head.strip():
@@ -147,20 +215,84 @@ def text_to_rich(text: str) -> str:
             elif line:
                 quote.append(line)
             continue
+
         if not line:
             continue
+
+        if _PASSTHROUGH_BLOCK_RX.match(line):
+            out.append(line)
+            continue
+
+        bm = _MULTI_START_RX.match(line)
+        if bm:
+            tag = bm.group(1).lower()
+            if f"</{tag}>" in line.lower():
+                out.append(line)
+            else:
+                block_tag = tag
+                block_buf = [line]
+            continue
+
         m = re.match(r"<blockquote([^>]*)>(.*)$", line) if line.startswith("<blockquote") else None
         if m:
-            if "</blockquote>" in m.group(2):       # one-line quote: use as is
+            if "</blockquote>" in m.group(2):
                 out.append(line)
-            else:                                   # quote continues on next lines
+            else:
                 expandable = "expandable" in m.group(1)
                 quote = [m.group(2).strip()] if m.group(2).strip() else []
             continue
+
         out.append(f"<p>{line}</p>")
-    if quote is not None:                           # forgot </blockquote>: close it
+
+    if block_buf is not None:
+        out.append("\n".join(x for x in block_buf if x) + f"</{block_tag}>")
+    if quote is not None:
         out.append(_close_quote(quote, expandable))
     return "".join(out)
+
+
+def to_classic_html(text: str) -> str:
+    """Downgrade Bot API 10.x Rich-only HTML blocks into valid classic Telegram HTML."""
+    t = text or ""
+    t = re.sub(r"<h[1-6]>(.*?)</h[1-6]>", r"<b>\1</b>", t, flags=re.I | re.S)
+    t = re.sub(r"<hr\s*/?>", "────────────", t, flags=re.I)
+
+    def _aside_repl(m):
+        inner = re.sub(r"<cite>(.*?)</cite>", r"\n<i>— \1</i>", m.group(1), flags=re.I | re.S)
+        return f"<blockquote>{inner.strip()}</blockquote>"
+
+    t = re.sub(r"<aside>(.*?)</aside>", _aside_repl, t, flags=re.I | re.S)
+
+    def _details_repl(m):
+        inner = m.group(1)
+        sm = re.search(r"<summary>(.*?)</summary>(.*)", inner, flags=re.I | re.S)
+        if sm:
+            return f"<blockquote expandable><b>{sm.group(1).strip()}</b>\n{sm.group(2).strip()}</blockquote>"
+        return f"<blockquote expandable>{inner.strip()}</blockquote>"
+
+    t = re.sub(r"<details>(.*?)</details>", _details_repl, t, flags=re.I | re.S)
+
+    def _table_repl(m):
+        rows_out = []
+        for tr in re.findall(r"<tr>(.*?)</tr>", m.group(1), flags=re.I | re.S):
+            cells = re.findall(r"<t[hd]>(.*?)</t[hd]>", tr, flags=re.I | re.S)
+            if cells:
+                rows_out.append(" • ".join(c.strip() for c in cells))
+        return "<blockquote>" + "\n".join(rows_out) + "</blockquote>" if rows_out else ""
+
+    t = re.sub(r"<table>(.*?)</table>", _table_repl, t, flags=re.I | re.S)
+
+    def _list_repl(m):
+        ordered = m.group(1).lower() == "ol"
+        items = re.findall(r"<li>(.*?)</li>", m.group(2), flags=re.I | re.S)
+        lines = [
+            f"{i}. {it.strip()}" if ordered else f"• {it.strip()}"
+            for i, it in enumerate(items, 1)
+        ]
+        return "\n".join(lines)
+
+    t = re.sub(r"<(ul|ol)>(.*?)</\1>", _list_repl, t, flags=re.I | re.S)
+    return t
 
 
 def is_url(value) -> bool:
@@ -175,40 +307,44 @@ def build_html(text: str, rows, photo=None) -> str:
 
 # ── send / edit with automatic fallback ────────────────────────────────────
 async def send_menu(message, text: str, rows=None, photo=None, **kwargs):
-    """Reply with a Rich Message (image + text + buttons inside) or a classic one."""
+    """Reply with a Rich Message (headings/pullquotes/tables/buttons inside) or classic fallback."""
     if rich_enabled():
-        try:
-            rm = InputRichMessage(html=build_html(text, rows, photo))
-            if hasattr(message, "reply_rich"):
-                return await message.reply_rich(rich_message=rm)
-            return await message._client.send_rich_message(message.chat.id, rich_message=rm)
-        except Exception as e:
-            logger.warning(f"Rich send failed, using inline keyboard: {e!r}")
+        for candidate in (text, to_classic_html(text)):
+            try:
+                rm = InputRichMessage(html=build_html(candidate, rows, photo))
+                if hasattr(message, "reply_rich"):
+                    return await message.reply_rich(rich_message=rm)
+                return await message._client.send_rich_message(message.chat.id, rich_message=rm)
+            except Exception as e:
+                logger.warning(f"Rich send failed ({'full' if candidate is text else 'compat'}), trying next: {e!r}")
+    classic = to_classic_html(text)
     if photo:
-        return await message.reply_photo(photo=photo, caption=text, reply_markup=to_inline(rows))
-    return await message.reply_text(text, reply_markup=to_inline(rows), **kwargs)
+        return await message.reply_photo(photo=photo, caption=classic, reply_markup=to_inline(rows))
+    return await message.reply_text(classic, reply_markup=to_inline(rows), **kwargs)
 
 
 async def edit_menu(query, text: str, rows=None, photo=None):
     """Edit the message under a callback query (old classic photo messages stay classic)."""
     msg = query.message
+    classic = to_classic_html(text)
     try:
         if msg.photo:                                    # START_IMG caption menu
-            return await msg.edit_caption(caption=text, reply_markup=to_inline(rows))
+            return await msg.edit_caption(caption=classic, reply_markup=to_inline(rows))
 
         if rich_enabled():
-            rm = InputRichMessage(html=build_html(text, rows, photo))
-            try:
+            for candidate in (text, classic):
+                rm = InputRichMessage(html=build_html(candidate, rows, photo))
                 try:
-                    return await query.edit_message_text(rich_message=rm)
-                except TypeError:
-                    return await query.edit_message_text("", rich_message=rm)
-            except Exception as e:
-                if "MESSAGE_NOT_MODIFIED" in str(e).upper():
-                    return None
-                logger.warning(f"Rich edit failed, using inline keyboard: {e!r}")
+                    try:
+                        return await query.edit_message_text(rich_message=rm)
+                    except TypeError:
+                        return await query.edit_message_text("", rich_message=rm)
+                except Exception as e:
+                    if "MESSAGE_NOT_MODIFIED" in str(e).upper():
+                        return None
+                    logger.warning(f"Rich edit failed ({'full' if candidate is text else 'compat'}): {e!r}")
 
-        return await msg.edit_text(text, reply_markup=to_inline(rows))
+        return await msg.edit_text(classic, reply_markup=to_inline(rows))
     except Exception as e:
         if "MESSAGE_NOT_MODIFIED" in str(e).upper():
             return None
@@ -248,23 +384,25 @@ async def send_ephemeral_menu(client: Client, chat_id: int, user_id: int,
     except Exception:
         ephemeral_kw = {}
 
+    classic = to_classic_html(text)
     if rich_enabled():
-        try:
-            rm = InputRichMessage(html=build_html(text, rows))
-            return await client.send_rich_message(chat_id, rich_message=rm, **ephemeral_kw, **kwargs)
-        except TypeError:
+        for candidate in (text, classic):
             try:
-                rm = InputRichMessage(html=build_html(text, rows))
-                return await client.send_rich_message(chat_id, rich_message=rm, **kwargs)
+                rm = InputRichMessage(html=build_html(candidate, rows))
+                return await client.send_rich_message(chat_id, rich_message=rm, **ephemeral_kw, **kwargs)
+            except TypeError:
+                try:
+                    rm = InputRichMessage(html=build_html(candidate, rows))
+                    return await client.send_rich_message(chat_id, rich_message=rm, **kwargs)
+                except Exception as e:
+                    logger.warning(f"Rich ephemeral send failed: {e!r}")
             except Exception as e:
                 logger.warning(f"Rich ephemeral send failed: {e!r}")
-        except Exception as e:
-            logger.warning(f"Rich ephemeral send failed: {e!r}")
 
     markup = to_inline(rows)
     if ephemeral_kw:
         try:
-            return await client.send_message(chat_id, text, reply_markup=markup, **ephemeral_kw, **kwargs)
+            return await client.send_message(chat_id, classic, reply_markup=markup, **ephemeral_kw, **kwargs)
         except TypeError:
             pass
-    return await client.send_message(chat_id, text, reply_markup=markup, **kwargs)
+    return await client.send_message(chat_id, classic, reply_markup=markup, **kwargs)

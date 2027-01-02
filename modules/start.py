@@ -27,7 +27,11 @@ def _photo(query):
     return cfg.START_IMG if enum_name(query.message.chat.type) == "private" else None
 
 
-HELP_TITLE = "📚 <b>Miss Cherry Help Menu</b>\n\nChoose a module:"
+HELP_TITLE = (
+    "<h2>📚 Miss Cherry Help Menu</h2>\n"
+    "<aside>Choose any module below to view commands and usage.<cite>Miss Cherry 🍒 · Bot API 10.x UI</cite></aside>\n"
+    "<hr/>"
+)
 
 
 @Client.on_message(filters.command("start") & filters.private)
@@ -128,263 +132,189 @@ async def cb_close(client: Client, query: CallbackQuery):
         await query.answer()
 
 
-# ── Help module callbacks ──────────────────────
+# ── Help module callbacks (Bot API 10.x Headings + Pullquotes + Expandable Blocknotes) ──
 HELP_TEXTS = {
-    "admin": """👮 <b>Admin</b>
+    "admin": """<h3>👮 Admin</h3>
+<aside>Manage group admins, permissions &amp; anonymous admin behavior.</aside>
+<blockquote expandable>• <code>/promote</code> — Promote a user (interactive rights)
+• <code>/demote</code> — Demote a user
+• <code>/adminlist</code> — Paginated list of all admins
+• <code>/admincache</code> — Refresh admin cache
+• <code>/anonadmin</code> &lt;on/off&gt; — Allow anonymous admins
+• <code>/adminerror</code> &lt;on/off&gt; — Show error to normal users</blockquote>""",
 
-Make it easy to promote and demote users!
+    "antiflood": """<h3>🌊 Antiflood</h3>
+<aside>Stop users from flooding the chat and auto-clean spam bursts.</aside>
+<blockquote expandable>• <code>/flood</code> — View current settings
+• <code>/setflood</code> &lt;number/off&gt; — Set message limit
+• <code>/setfloodtimer</code> &lt;count&gt; &lt;time&gt; — Set timed flood
+• <code>/floodmode</code> &lt;ban/mute/kick/tban/tmute&gt; — Set action
+• <code>/clearflood</code> &lt;yes/no&gt; — Delete flood burst messages</blockquote>""",
 
-<b>Commands:</b>
-<blockquote expandable>- <code>/promote</code> — Promote a user
-- <code>/demote</code> — Demote a user
-- <code>/adminlist</code> — List all admins
-- <code>/admincache</code> — Refresh admin cache
-- <code>/anonadmin</code> &lt;yes/no&gt; — Allow anon admins
-- <code>/adminerror</code> &lt;yes/no&gt; — Show error to normal users</blockquote>""",
+    "antiraid": """<h3>🛡 AntiRaid</h3>
+<aside>Protect your group from sudden join raids automatically.</aside>
+<blockquote expandable>• <code>/antiraid</code> &lt;time/off&gt; — Toggle antiraid
+• <code>/raidtime</code> &lt;time&gt; — Set raid duration
+• <code>/raidactiontime</code> &lt;time&gt; — Set ban duration
+• <code>/autoantiraid</code> &lt;number/off&gt; — Auto trigger</blockquote>""",
 
-    "antiflood": """🌊 <b>Antiflood</b>
+    "approval": """<h3>✅ Approval</h3>
+<aside>Trust selected members so locks, antiflood &amp; scans skip them.</aside>
+<blockquote expandable>• <code>/approval</code> — Check approval status
+• <code>/approve</code> — Approve a user
+• <code>/unapprove</code> — Unapprove a user
+• <code>/approved</code> — List approved users
+• <code>/unapproveall</code> — Remove all approvals</blockquote>""",
 
-Stop users from flooding the chat!
+    "bans": """<h3>🔨 Bans &amp; Mutes</h3>
+<aside>Ban, temp-ban, mute, temp-mute, and kick rule breakers.</aside>
+<blockquote expandable>• <code>/ban</code> <code>/dban</code> <code>/sban</code> — Ban user
+• <code>/tban</code> &lt;time&gt; — Temp ban
+• <code>/unban</code> — Unban user
+• <code>/mute</code> <code>/dmute</code> <code>/smute</code> — Mute user
+• <code>/tmute</code> &lt;time&gt; — Temp mute
+• <code>/unmute</code> — Unmute user
+• <code>/kick</code> <code>/dkick</code> <code>/skick</code> — Kick user
+• <code>/kickme</code> — Kick yourself</blockquote>""",
 
-<b>Commands:</b>
-- <code>/flood</code> — View current settings
-- <code>/setflood</code> &lt;number/off&gt; — Set message limit
-- <code>/setfloodtimer</code> &lt;count&gt; &lt;time&gt; — Set timed flood
-- <code>/floodmode</code> &lt;ban/mute/kick/tban/tmute&gt; — Set action
-- <code>/clearflood</code> &lt;yes/no&gt; — Delete flood messages""",
+    "blocklist": """<h3>🚫 Blocklist</h3>
+<aside>Block specific words &amp; wildcard patterns (<code>?</code> <code>*</code> <code>**</code>).</aside>
+<blockquote expandable>• <code>/addblocklist</code> &lt;trigger&gt; — Add trigger
+• <code>/rmblocklist</code> &lt;trigger&gt; — Remove trigger
+• <code>/unblocklistall</code> — Clear all (creator only)
+• <code>/blocklist</code> — Paginated list of triggers
+• <code>/blocklistmode</code> &lt;mode&gt; — Set action
+• <code>/blocklistdelete</code> &lt;yes/no&gt; — Delete messages
+• <code>/setblocklistreason</code> &lt;reason&gt; — Set reason</blockquote>""",
 
-    "antiraid": """🛡 <b>AntiRaid</b>
+    "filters": """<h3>🔍 Filters</h3>
+<aside>Auto-reply to trigger words with text, media or stickers.</aside>
+<blockquote expandable>• <code>/filter</code> &lt;trigger&gt; &lt;reply&gt; — Add filter
+• <code>/filters</code> — Paginated list of filters
+• <code>/stop</code> &lt;trigger&gt; — Remove filter
+• <code>/stopall</code> — Remove all filters</blockquote>""",
 
-Stop raid attacks on your group!
+    "greetings": """<h3>👋 Greetings</h3>
+<aside>Rich welcome &amp; goodbye cards with photo/video &amp; coloured buttons.</aside>
+<blockquote expandable>• <code>/welcome</code> &lt;yes/no&gt; — Toggle welcome
+• <code>/goodbye</code> &lt;yes/no&gt; — Toggle goodbye
+• <code>/setwelcome</code> &lt;text&gt; — Set welcome message
+• <code>/resetwelcome</code> — Reset welcome
+• <code>/setgoodbye</code> &lt;text&gt; — Set goodbye message
+• <code>/resetgoodbye</code> — Reset goodbye
+• <code>/cleanwelcome</code> &lt;yes/no&gt; — Auto-delete old welcomes
 
-<b>Commands:</b>
-- <code>/antiraid</code> &lt;time/off&gt; — Toggle antiraid
-- <code>/raidtime</code> &lt;time&gt; — Set raid duration
-- <code>/raidactiontime</code> &lt;time&gt; — Set ban duration
-- <code>/autoantiraid</code> &lt;number/off&gt; — Auto trigger""",
+<b>Fillings:</b> <code>{mention}</code> <code>{first}</code> <code>{username}</code> <code>{chatname}</code> <code>{id}</code></blockquote>""",
 
-    "approval": """✅ <b>Approval</b>
+    "language": """<h3>🌐 Language</h3>
+<aside>Switch bot reply language for your group (6 locales supported).</aside>
+<blockquote>🇬🇧 EN • 🇮🇳 HI • 🇮🇳 BH • 🇮🇳 TA • 🇸🇦 AR • 🇷🇺 RU</blockquote>
+<blockquote expandable>• <code>/setlang</code> &lt;lang&gt; — Set language</blockquote>""",
 
-Trust certain users to bypass restrictions!
+    "pin": """<h3>📌 Pin</h3>
+<aside>Pin, unpin, and protect linked channel posts.</aside>
+<blockquote expandable>• <code>/pinned</code> — Get pinned message
+• <code>/pin</code> — Pin replied message
+• <code>/permapin</code> &lt;text&gt; — Pin custom message
+• <code>/unpin</code> — Unpin message
+• <code>/unpinall</code> — Unpin all
+• <code>/antichannelpin</code> &lt;yes/no&gt; — Stop auto-pin
+• <code>/cleanlinked</code> &lt;yes/no&gt; — Delete linked channel messages</blockquote>""",
 
-<b>Commands:</b>
-- <code>/approval</code> — Check approval status
-- <code>/approve</code> — Approve a user
-- <code>/unapprove</code> — Unapprove a user
-- <code>/approved</code> — List approved users
-- <code>/unapproveall</code> — Remove all approvals""",
+    "purge": """<h3>🗑 Purge</h3>
+<aside>Fast-delete multiple messages at once.</aside>
+<blockquote expandable>• <code>/purge</code> — Delete from reply to now
+• <code>/purge &lt;X&gt;</code> — Delete X messages (max 1000)
+• <code>/spurge</code> — Silent purge
+• <code>/del</code> — Delete replied message
+• <code>/purgefrom</code> — Mark start point
+• <code>/purgeto</code> — Delete from start to here</blockquote>""",
 
-    "bans": """🔨 <b>Bans</b>
+    "report": """<h3>🚨 Report</h3>
+<aside>Let group members alert admins about spam or rule-breakers.</aside>
+<blockquote expandable>• <code>/report</code> (reply) or <code>@admin</code> — Report message
+• <code>/reports</code> &lt;yes/no&gt; — Enable/disable reports (admin)</blockquote>""",
 
-Ban, mute, and kick users!
+    "rules": """<h3>📜 Rules</h3>
+<aside>Set and share clear group rules (public or in private DM).</aside>
+<blockquote expandable>• <code>/rules</code> — View rules
+• <code>/setrules</code> &lt;text&gt; — Set rules (admin)
+• <code>/resetrules</code> — Reset rules (admin)
+• <code>/privaterules</code> &lt;yes/no&gt; — Send rules in PM (admin)</blockquote>""",
 
-<b>Commands:</b>
-- <code>/ban</code> <code>/dban</code> <code>/sban</code> — Ban user
-- <code>/tban</code> &lt;time&gt; — Temp ban
-- <code>/unban</code> — Unban user
-- <code>/mute</code> <code>/dmute</code> <code>/smute</code> — Mute user
-- <code>/tmute</code> &lt;time&gt; — Temp mute
-- <code>/unmute</code> — Unmute user
-- <code>/kick</code> <code>/dkick</code> <code>/skick</code> — Kick user
-- <code>/kickme</code> — Kick yourself""",
+    "warning": """<h3>⚠️ Warnings</h3>
+<aside>Keep members in check with auto-expiring warnings &amp; quick action cards.</aside>
+<blockquote expandable>• <code>/warn</code> &lt;reason&gt; — Warn a user
+• <code>/dwarn</code> — Warn + delete message
+• <code>/swarn</code> — Silent warn
+• <code>/warns</code> — View user's warnings
+• <code>/rmwarn</code> — Remove last warning
+• <code>/resetwarn</code> — Reset user warnings
+• <code>/resetallwarns</code> — Reset all warnings
+• <code>/warnmode</code> &lt;mode&gt; — Set warn action
+• <code>/warnlimit</code> &lt;number&gt; — Set warn limit
+• <code>/warntime</code> &lt;time&gt; — Set warn expiry</blockquote>""",
 
-    "blocklist": """🚫 <b>Blocklist</b>
+    "sudo": """<h3>🔑 Sudo</h3>
+<aside>Grant trusted users owner-level access across the bot.</aside>
+<blockquote expandable>• <code>/addsudo</code> — Add sudo user
+• <code>/rmsudo</code> — Remove sudo user
+• <code>/sudolist</code> — List all sudo users</blockquote>""",
 
-Block specific words and patterns!
-
-<b>Commands:</b>
-- <code>/addblocklist</code> &lt;trigger&gt; — Add trigger
-- <code>/rmblocklist</code> &lt;trigger&gt; — Remove trigger
-- <code>/unblocklistall</code> — Clear all (creator only)
-- <code>/blocklist</code> — List all triggers
-- <code>/blocklistmode</code> &lt;mode&gt; — Set action
-- <code>/blocklistdelete</code> &lt;yes/no&gt; — Delete messages
-- <code>/setblocklistreason</code> &lt;reason&gt; — Set reason
-
-<b>Patterns:</b> <code>?</code> <code>*</code> <code>**</code>""",
-
-    "filters": """🔍 <b>Filters</b>
-
-Auto-reply to trigger words!
-
-<b>Commands:</b>
-- <code>/filter</code> &lt;trigger&gt; &lt;reply&gt; — Add filter
-- <code>/filters</code> — List all filters
-- <code>/stop</code> &lt;trigger&gt; — Remove filter
-- <code>/stopall</code> — Remove all filters""",
-
-    "greetings": """👋 <b>Greetings</b>
-
-Welcome new members!
-
-<b>Commands:</b>
-- <code>/welcome</code> &lt;yes/no&gt; — Toggle welcome
-- <code>/goodbye</code> &lt;yes/no&gt; — Toggle goodbye
-- <code>/setwelcome</code> &lt;text&gt; — Set welcome message
-- <code>/resetwelcome</code> — Reset welcome
-- <code>/setgoodbye</code> &lt;text&gt; — Set goodbye message
-- <code>/resetgoodbye</code> — Reset goodbye
-- <code>/cleanwelcome</code> &lt;yes/no&gt; — Auto-delete old welcomes
-
-<b>Fillings:</b> <code>{mention}</code> <code>{first}</code> <code>{username}</code> <code>{chatname}</code> <code>{id}</code>""",
-
-    "language": """🌐 <b>Language</b>
-
-Change bot reply language!
-
-<b>Available:</b>
-🇬🇧 EN | 🇮🇳 HI | 🇮🇳 BH | 🇮🇳 TA | 🇸🇦 AR | 🇷🇺 RU
-
-<b>Commands:</b>
-- <code>/setlang</code> &lt;lang&gt; — Set language""",
-
-    "pin": """📌 <b>Pin</b>
-
-Pin and manage messages!
-
-<b>Commands:</b>
-- <code>/pinned</code> — Get pinned message
-- <code>/pin</code> — Pin replied message
-- <code>/permapin</code> &lt;text&gt; — Pin custom message
-- <code>/unpin</code> — Unpin message
-- <code>/unpinall</code> — Unpin all
-- <code>/antichannelpin</code> &lt;yes/no&gt; — Stop auto-pin
-- <code>/cleanlinked</code> &lt;yes/no&gt; — Delete linked channel messages""",
-
-    "purge": """🗑 <b>Purge</b>
-
-Delete many messages at once!
-
-<b>Commands:</b>
-- <code>/purge</code> — Delete from reply to now
-- <code>/purge &lt;X&gt;</code> — Delete X messages
-- <code>/spurge</code> — Silent purge
-- <code>/del</code> — Delete replied message
-- <code>/purgefrom</code> — Mark start point
-- <code>/purgeto</code> — Delete from start to here""",
-
-    "report": """🚨 <b>Report</b>
-
-Let users report rule-breakers!
-
-<b>User Commands:</b>
-- <code>/report</code> — Report a message (reply)
-- <code>@admin</code> — Same as /report
-
-<b>Admin Commands:</b>
-- <code>/reports</code> &lt;yes/no&gt; — Enable/disable reports""",
-
-    "rules": """📜 <b>Rules</b>
-
-Set and manage group rules!
-
-<b>User Commands:</b>
-- <code>/rules</code> — View rules
-
-<b>Admin Commands:</b>
-- <code>/setrules</code> &lt;text&gt; — Set rules
-- <code>/resetrules</code> — Reset rules
-- <code>/privaterules</code> &lt;yes/no&gt; — Send rules in PM""",
-
-    "warning": """⚠️ <b>Warnings</b>
-
-Keep members in check!
-
-<b>Commands:</b>
-- <code>/warn</code> &lt;reason&gt; — Warn a user
-- <code>/dwarn</code> — Warn + delete message
-- <code>/swarn</code> — Silent warn
-- <code>/warns</code> — View user's warnings
-- <code>/rmwarn</code> — Remove last warning
-- <code>/resetwarn</code> — Reset user warnings
-- <code>/resetallwarns</code> — Reset all warnings
-- <code>/warnmode</code> &lt;mode&gt; — Set warn action
-- <code>/warnlimit</code> &lt;number&gt; — Set warn limit
-- <code>/warntime</code> &lt;time&gt; — Set warn expiry""",
-
-    "sudo": """🔑 <b>Sudo</b>
-
-Grant trusted users owner-level access!
-
-<b>Owner Commands:</b>
-- <code>/addsudo</code> — Add sudo user
-- <code>/rmsudo</code> — Remove sudo user
-- <code>/sudolist</code> — List all sudo users""",
-
-    "chatbot": """🤖 <b>Chatbot</b> (DeepSeek AI)
-
-Miss Cherry chats with your members!
-
-<b>Commands:</b>
-- <code>/chatbot on</code> — Enable
-- <code>/chatbot off</code> — Disable (default)
-- <code>/chatbot roast|flirt|memory|style on|off</code> — Modes
-- <code>/mymemory</code> | <code>/forgetme</code> — User memory
-- <code>/dmchat on|off</code> — Public DM chat (owner)
+    "chatbot": """<h3>🤖 Chatbot (AI + Style Learning)</h3>
+<aside>Human-like Hinglish AI companion with memory &amp; group style learning.</aside>
+<blockquote expandable>• <code>/chatbot on</code> | <code>off</code> — Enable / Disable
+• <code>/chatbot roast|flirt|memory|style on|off</code> — Modes
+• <code>/mymemory</code> | <code>/forgetme</code> — User memory &amp; style
+• <code>/dmchat on|off</code> — Public DM chat (owner)
 
 <b>Smart Logic:</b>
 • Direct message → Miss Cherry replies 🍒
 • Reply to another user → Miss Cherry stays silent 🤫
-• Chat history saved in DB — survives restarts! 🧠""",
+• Learns group vibe &amp; remembers your name/facts! 🧠</blockquote>""",
 
-    "settings": """⚙️ <b>Settings &amp; Stickers</b>
+    "settings": """<h3>⚙️ Settings &amp; Stickers</h3>
+<aside>Interactive Rich control panel for group admins.</aside>
+<blockquote expandable>• <code>/settings</code> — Open interactive Rich settings panel
+• <code>/stickerreply on|off</code> — Toggle sticker replies in this group</blockquote>""",
 
-Interactive control panel for group admins!
+    "locks": """<h3>🔒 Locks</h3>
+<aside>Block unwanted links, media, forwards, bots &amp; spam automatically.</aside>
+<blockquote expandable>• <code>/lock &lt;type ...&gt;</code> — Lock types (or <code>all</code>)
+• <code>/unlock &lt;type ...&gt;</code> — Unlock types
+• <code>/locks</code> — View active locks
+• <code>/locktypes</code> — List all 16 lock types</blockquote>""",
 
-<b>Commands:</b>
-- <code>/settings</code> — Open interactive Rich settings panel
-- <code>/stickerreply on|off</code> — Toggle sticker replies in this group""",
+    "notes": """<h3>📝 Notes</h3>
+<aside>Save reusable text, media &amp; coloured button notes.</aside>
+<blockquote expandable>• <code>/save &lt;name&gt; &lt;text&gt;</code> — Save note (supports media &amp; <code>Button:</code>)
+• <code>/get &lt;name&gt;</code> or <code>#name</code> — Fetch note
+• <code>/notes</code> — Paginated list of notes
+• <code>/clear &lt;name&gt;</code> | <code>/clearall</code> — Delete notes
+• <code>/privatenotes on|off</code> — Send notes in DM</blockquote>""",
 
-    "locks": """🔒 <b>Locks</b>
+    "federation": """<h3>🌐 Federation</h3>
+<aside>Sync bans automatically across multiple connected groups.</aside>
+<blockquote expandable>• <code>/newfed &lt;name&gt;</code> | <code>/delfed</code> — Create / delete fed
+• <code>/joinfed &lt;id&gt;</code> | <code>/leavefed</code> | <code>/fedinfo</code>
+• <code>/fban &lt;user&gt; [reason]</code> | <code>/funban &lt;user&gt;</code>
+• <code>/fbanlist</code> — Paginated fed-banned users</blockquote>""",
 
-Block unwanted links, media, forwards, bots &amp; spam!
+    "nightmode": """<h3>🌙 Night Mode</h3>
+<aside>Auto-lock group chat at night &amp; restore permissions in the morning.</aside>
+<blockquote expandable>• <code>/nightmode on 23:00 07:00</code> — Enable schedule
+• <code>/nightmode off</code> — Disable
+• <code>/nightmode tz Asia/Kolkata</code> — Set timezone
+• <code>/nightmode</code> — Current status</blockquote>""",
 
-<b>Commands:</b>
-- <code>/lock &lt;type ...&gt;</code> — Lock types (or <code>all</code>)
-- <code>/unlock &lt;type ...&gt;</code> — Unlock types
-- <code>/locks</code> — View active locks
-- <code>/locktypes</code> — List all lock types""",
-
-    "notes": """📝 <b>Notes</b>
-
-Save reusable text, media &amp; button notes!
-
-<b>Commands:</b>
-- <code>/save &lt;name&gt; &lt;text&gt;</code> — Save note (supports media &amp; <code>Button:</code>)
-- <code>/get &lt;name&gt;</code> or <code>#name</code> — Fetch note
-- <code>/notes</code> — List all notes (paginated)
-- <code>/clear &lt;name&gt;</code> | <code>/clearall</code> — Delete notes
-- <code>/privatenotes on|off</code> — Send notes in DM""",
-
-    "federation": """🌐 <b>Federation</b>
-
-Sync bans across multiple groups!
-
-<b>Commands:</b>
-- <code>/newfed &lt;name&gt;</code> | <code>/delfed</code> — Create / delete fed
-- <code>/joinfed &lt;id&gt;</code> | <code>/leavefed</code> | <code>/fedinfo</code>
-- <code>/fban &lt;user&gt; [reason]</code> | <code>/funban &lt;user&gt;</code>
-- <code>/fbanlist</code> — View fed-banned users""",
-
-    "nightmode": """🌙 <b>Night Mode</b>
-
-Auto-lock group chat at night &amp; unlock in the morning!
-
-<b>Commands:</b>
-- <code>/nightmode on 23:00 07:00</code> — Enable schedule
-- <code>/nightmode off</code> — Disable
-- <code>/nightmode tz Asia/Kolkata</code> — Set timezone
-- <code>/nightmode</code> — Current status""",
-
-    "info": """🪪 <b>Info, Logs &amp; Service Cleaner</b>
-
-<b>Commands:</b>
-- <code>/id</code> — Chat / User / Reply / Topic ID
-- <code>/info</code> (or <code>/whois</code>) — User info &amp; group status card
-- <code>/chatinfo</code> — Group summary &amp; active modules
-- <code>/cleanservice on|off</code> — Auto-delete join/leave/pin service msgs
-- <code>/setlog &lt;chat_id&gt;</code> | <code>/unsetlog</code> — Custom group log channel
-- <code>/stats</code> — Bot-wide stats (sudo/owner)""",
+    "info": """<h3>🪪 Info, Logs &amp; Service Cleaner</h3>
+<aside>Inspect user/chat cards, clean service messages &amp; link custom log channels.</aside>
+<blockquote expandable>• <code>/id</code> — Chat / User / Reply / Topic ID
+• <code>/info</code> (or <code>/whois</code>) — User info &amp; group status card
+• <code>/chatinfo</code> — Group summary &amp; active modules
+• <code>/cleanservice on|off</code> — Auto-delete join/leave/pin service msgs
+• <code>/setlog &lt;chat_id&gt;</code> | <code>/unsetlog</code> — Custom group log channel
+• <code>/stats</code> — Bot-wide stats (sudo/owner)</blockquote>""",
 }
 
 

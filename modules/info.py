@@ -23,7 +23,7 @@ from core.database import (
 )
 from core.filters import can_change_info_filter, sudo_filter
 from utils.helpers import get_target_user, mention
-from utils.rich import b, send_menu
+from utils.rich import b, blocknote, heading, pullquote, send_menu, table
 from utils.time_parser import seconds_to_str
 
 _BOOT_TIME = time.monotonic()
@@ -60,17 +60,18 @@ async def cmd_info(client: Client, message: Message):
     full = escape(f"{user.first_name or ''} {user.last_name or ''}".strip() or "User")
     uname = f"@{user.username}" if user.username else "None"
 
-    lines = [
-        "🪪 <b>User Info</b>",
-        f"• <b>Name:</b> {full}",
-        f"• <b>User ID:</b> <code>{user.id}</code>",
-        f"• <b>Username:</b> {uname}",
-        f"• <b>Mention:</b> {mention(user)}",
+    user_rows = [
+        ["Name", full],
+        ["User ID", f"<code>{user.id}</code>"],
+        ["Username", uname],
+        ["Mention", mention(user)],
     ]
     if getattr(user, "dc_id", None):
-        lines.append(f"• <b>DC ID:</b> <code>{user.dc_id}</code>")
+        user_rows.append(["DC ID", f"<code>{user.dc_id}</code>"])
     if getattr(user, "is_premium", False):
-        lines.append("• <b>Telegram Premium:</b> Yes ⭐")
+        user_rows.append(["Premium", "Yes ⭐"])
+
+    sections = [heading("🪪 User Info", level=3), table(["Field", "Details"], user_rows)]
 
     if is_group:
         try:
@@ -80,21 +81,20 @@ async def cmd_info(client: Client, message: Message):
             st = "unknown"
         warns = await get_warns(chat_id, user.id)
         approved = await is_approved(chat_id, user.id)
-        lines.extend([
-            "",
-            "📊 <b>Group Status</b>",
-            f"• <b>Role:</b> <code>{st}</code>",
-            f"• <b>Approved:</b> {'Yes ✅' if approved else 'No'}",
-            f"• <b>Warnings:</b> <code>{len(warns)}</code>",
-        ])
+        grp_lines = [
+            f"<b>Role:</b> <code>{st}</code>",
+            f"<b>Approved:</b> {'Yes ✅' if approved else 'No'}",
+            f"<b>Warnings:</b> <code>{len(warns)}</code>",
+        ]
         fed_id = await get_chat_fed(chat_id)
         if fed_id:
             fb = await get_fban(fed_id, user.id)
             if fb:
-                lines.append(f"• <b>Fed Ban:</b> 🚫 Yes (<code>{escape(fb.get('reason', '—'))}</code>)")
+                grp_lines.append(f"<b>Fed Ban:</b> 🚫 Yes (<code>{escape(fb.get('reason', '—'))}</code>)")
+        sections.append(blocknote("\n".join(grp_lines)))
 
     rows = [[b("✖️ Close", cb="close", style="danger", icon="close")]]
-    await send_menu(message, "\n".join(lines), rows)
+    await send_menu(message, "\n".join(sections), rows)
 
 
 @Client.on_message(filters.command("chatinfo") & ~filters.private)
@@ -114,27 +114,30 @@ async def cmd_chatinfo(client: Client, message: Message):
     locks = await get_locks(chat_id)
     active_locks = sum(1 for v in locks.values() if v)
 
-    lines = [
-        "🏛 <b>Chat Info</b>",
-        f"• <b>Title:</b> {escape(chat.title or 'Group')}",
-        f"• <b>Chat ID:</b> <code>{chat_id}</code>",
-        f"• <b>Type:</b> <code>{enum_name(chat.type)}</code>",
+    chat_rows = [
+        ["Title", escape(chat.title or "Group")],
+        ["Chat ID", f"<code>{chat_id}</code>"],
+        ["Type", f"<code>{enum_name(chat.type)}</code>"],
     ]
     if members is not None:
-        lines.append(f"• <b>Members:</b> <code>{members}</code>")
-    lines.extend([
-        "",
-        "🛡 <b>Active Modules</b>",
-        f"• <b>Welcome:</b> {'✅' if greet.get('welcome_enabled', True) else '❌'}",
-        f"• <b>Captcha:</b> {'✅' if st.get('captcha') else '❌'}",
-        f"• <b>Antiflood:</b> {'✅' if (flood.get('limit') or flood.get('timer_count')) else '❌'}",
-        f"• <b>Antiraid:</b> {'✅' if raid.get('enabled') else '❌'}",
-        f"• <b>BioScan / AbuseScan:</b> {'✅' if st.get('bioscan') else '❌'} / {'✅' if st.get('abusescan') else '❌'}",
-        f"• <b>Locks Active:</b> <code>{active_locks}</code>",
-        f"• <b>Log Channel:</b> <code>{st.get('log_channel') or 'Global/Off'}</code>",
-    ])
+        chat_rows.append(["Members", f"<code>{members}</code>"])
+
+    mod_rows = [
+        ["Welcome", "✅" if greet.get("welcome_enabled", True) else "❌"],
+        ["Captcha", "✅" if st.get("captcha") else "❌"],
+        ["Antiflood", "✅" if (flood.get("limit") or flood.get("timer_count")) else "❌"],
+        ["Antiraid", "✅" if raid.get("enabled") else "❌"],
+        ["Bio / Abuse Scan", f"{'✅' if st.get('bioscan') else '❌'} / {'✅' if st.get('abusescan') else '❌'}"],
+        ["Active Locks", f"<code>{active_locks}</code>"],
+        ["Log Channel", f"<code>{st.get('log_channel') or 'Global/Off'}</code>"],
+    ]
+    text = (
+        heading("🏛 Chat Info", level=3) + "\n"
+        + table(["Chat", "Details"], chat_rows) + "\n"
+        + table(["Module", "State"], mod_rows)
+    )
     rows = [[b("⚙️ Settings", cb="cfg:main", style="primary"), b("✖️ Close", cb="close", style="danger", icon="close")]]
-    await send_menu(message, "\n".join(lines), rows)
+    await send_menu(message, text, rows)
 
 
 @Client.on_message(filters.command("stats") & sudo_filter)
@@ -149,13 +152,18 @@ async def cmd_stats(client: Client, message: Message):
     uptime = seconds_to_str(int(time.monotonic() - _BOOT_TIME))
 
     text = (
-        "📊 <b>Miss Cherry Live Stats</b>\n\n"
-        f"• <b>Active Chats:</b> <code>{chats}</code>\n"
-        f"• <b>Saved Users:</b> <code>{users}</code>\n"
-        f"• <b>Filters:</b> <code>{filters_cnt}</code>  •  <b>Notes:</b> <code>{notes_cnt}</code>\n"
-        f"• <b>Blocklists:</b> <code>{bl_cnt}</code>\n"
-        f"• <b>Federations:</b> <code>{feds_cnt}</code>  •  <b>Fed Bans:</b> <code>{fbans_cnt}</code>\n"
-        f"• <b>Uptime:</b> <code>{uptime}</code>"
+        heading("📊 Miss Cherry Live Stats", level=3) + "\n"
+        + table(
+            ["Metric", "Count"],
+            [
+                ["Active Chats", f"<code>{chats}</code>"],
+                ["Saved Users", f"<code>{users}</code>"],
+                ["Filters / Notes", f"<code>{filters_cnt}</code> / <code>{notes_cnt}</code>"],
+                ["Blocklists", f"<code>{bl_cnt}</code>"],
+                ["Federations / Bans", f"<code>{feds_cnt}</code> / <code>{fbans_cnt}</code>"],
+            ],
+        ) + "\n"
+        + pullquote(f"Bot Uptime: {uptime}")
     )
     await send_menu(message, text, [[b("✖️ Close", cb="close", style="danger", icon="close")]])
 

@@ -81,7 +81,7 @@ async def cmd_promote(client: Client, message: Message):
     default_bits = _encode_bits({"info", "delete", "video", "restrict", "invite", "pin"} & allowed)
     await send_menu(
         message,
-        f"👑 Choose permissions for {mention(user)}:",
+        f"<h3>👑 Promote User</h3>\n<aside>Choose permissions for {mention(user)}</aside>",
         _promote_rows(user.id, default_bits),
     )
 
@@ -111,7 +111,7 @@ async def cb_promote_toggle(client: Client, query: CallbackQuery):
         who = mention(target)
     except Exception:
         who = f"<code>{user_id}</code>"
-    await edit_menu(query, f"👑 Choose permissions for {who}:", _promote_rows(user_id, new_bits))
+    await edit_menu(query, f"<h3>👑 Promote User</h3>\n<aside>Choose permissions for {who}</aside>", _promote_rows(user_id, new_bits))
     await query.answer()
 
 

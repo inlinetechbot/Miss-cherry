@@ -17,7 +17,9 @@ from core.database import (
 )
 from core.filters import can_change_info_filter, get_user_rights
 from modules.locks import LOCK_TYPES
-from utils.rich import b, edit_menu, send_menu
+from utils.rich import (
+    b, blocknote, details, divider, edit_menu, heading, pullquote, send_menu, table,
+)
 
 
 async def _bot_rights(client: Client, chat_id: int) -> tuple:
@@ -77,12 +79,16 @@ async def _main_view(client: Client, chat_id: int, title: str):
             missing.append("Delete Messages")
         if not can_res:
             missing.append("Restrict Members")
-        perm_note = f"\n⚠️ <b>Missing Bot Rights:</b> <i>{', '.join(missing)}</i>"
+        perm_note = "\n" + blocknote(
+            f"<b>Missing Bot Rights:</b> {', '.join(missing)}\nGrant these permissions to unlock disabled toggles.",
+            expandable=True,
+        )
 
     text = (
-        f"⚙️ <b>Group Settings — {escape(title or 'Group')}</b>\n"
-        f"<blockquote>Tap any button below to toggle or configure a module.</blockquote>"
-        f"{perm_note}"
+        heading(f"⚙️ Group Settings — {escape(title or 'Group')}", level=2) + "\n"
+        + pullquote("Tap any button below to toggle or configure a module.") + "\n"
+        + divider()
+        + perm_note
     )
 
     rows = [
@@ -119,12 +125,18 @@ async def _chatbot_view(chat_id: int):
     on = await get_chatbot(chat_id)
     flags = await chatmind.get_flags(chat_id)
     text = (
-        "🤖 <b>Chatbot Settings</b>\n\n"
-        f"• <b>Status:</b> {'ON ✅' if on else 'OFF ❌'}\n"
-        f"• <b>Roast Mode:</b> {'ON ✅' if flags['roast'] else 'OFF ❌'}\n"
-        f"• <b>Flirty Mode:</b> {'ON ✅' if flags['flirt'] else 'OFF ❌'}\n"
-        f"• <b>Memory:</b> {'ON ✅' if flags['memory'] else 'OFF ❌'}\n"
-        f"• <b>Style Learning:</b> {'ON ✅' if flags['style'] else 'OFF ❌'}"
+        heading("🤖 Chatbot Settings", level=3) + "\n"
+        + pullquote("Human-like AI chat with memory & group style learning.") + "\n"
+        + table(
+            ["Feature", "State"],
+            [
+                ["Chatbot", "ON ✅" if on else "OFF ❌"],
+                ["Roast Mode", "ON ✅" if flags["roast"] else "OFF ❌"],
+                ["Flirty Mode", "ON ✅" if flags["flirt"] else "OFF ❌"],
+                ["Memory", "ON ✅" if flags["memory"] else "OFF ❌"],
+                ["Style Learning", "ON ✅" if flags["style"] else "OFF ❌"],
+            ],
+        )
     )
     rows = [
         [b(f"{_pill(on)} Chatbot", cb="cfg:bot:main", style=_style(on))],
@@ -150,11 +162,17 @@ async def _captcha_view(client: Client, chat_id: int):
     can_del, _ = await _bot_rights(client, chat_id)
 
     text = (
-        "🔐 <b>Captcha Settings</b>\n\n"
-        f"• <b>Enabled:</b> {'ON ✅' if on else 'OFF ❌'}\n"
-        f"• <b>Mode:</b> <code>{mode}</code> (button / math / emoji)\n"
-        f"• <b>Timeout Auto-Kick:</b> <code>{f'{kick_secs}s' if kick_secs else 'OFF'}</code>\n"
-        f"• <b>Ephemeral Delivery:</b> {'ON ✅' if eph else 'OFF ❌'}"
+        heading("🔐 Captcha Settings", level=3) + "\n"
+        + table(
+            ["Option", "Value"],
+            [
+                ["Status", "ON ✅" if on else "OFF ❌"],
+                ["Mode", f"<code>{mode}</code>"],
+                ["Timeout Auto-Kick", f"<code>{f'{kick_secs}s' if kick_secs else 'OFF'}</code>"],
+                ["Ephemeral Delivery", "ON ✅" if eph else "OFF ❌"],
+            ],
+        ) + "\n"
+        + details("How Captcha Modes Work", "• <b>Button</b>: Video/text Yes-No tap\n• <b>Math</b>: Quick arithmetic quiz\n• <b>Emoji</b>: Match the target emoji")
     )
     rows = [
         [b(f"{_pill(on)} Captcha", cb="cfg:cap:tog", style=_style(on), disabled=not can_del)],
@@ -177,9 +195,9 @@ async def _locks_view(chat_id: int):
     active = [t for t in LOCK_TYPES if locks.get(t)]
     lines = ", ".join(f"<code>{t}</code>" for t in active) if active else "None"
     text = (
-        "🔒 <b>Group Locks</b>\n\n"
-        f"<b>Active ({len(active)}):</b> {lines}\n\n"
-        "<i>Use <code>/lock &lt;type&gt;</code> or <code>/unlock &lt;type&gt;</code>, or quick-toggle top locks below:</i>"
+        heading("🔒 Group Locks", level=3) + "\n"
+        + blocknote(f"<b>Active ({len(active)}):</b> {lines}", expandable=len(active) > 6) + "\n"
+        + pullquote("Use /lock <type> or quick-toggle common locks below.")
     )
     quick = ("url", "invite", "forward", "sticker", "gif", "bots", "channel", "rtl")
     rows = []

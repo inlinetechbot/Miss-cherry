@@ -96,9 +96,9 @@ def _build_challenge(chat_id: int, user, mode: str):
         random.shuffle(opts)
         _challenges[key] = str(ans)
         text = (
-            "<b>🔐 Math Captcha Verification</b>\n\n"
-            f"{mention(user)}\n"
-            f"Solve this to chat: <b>{a} + {c} = ?</b>"
+            R.heading("🔐 Math Captcha Verification", level=3) + "\n"
+            + R.pullquote(f"{mention(user)} — Solve this to start chatting:") + "\n"
+            + f"<b>{a} + {c} = ?</b>"
         )
         rows = [[
             b(str(v), cb=f"cap_ans_{chat_id}_{user.id}_{v}", style="primary")
@@ -114,9 +114,9 @@ def _build_challenge(chat_id: int, user, mode: str):
         idx = opts.index(target)
         _challenges[key] = str(idx)
         text = (
-            "<b>🔐 Emoji Captcha Verification</b>\n\n"
-            f"{mention(user)}\n"
-            f"Tap this emoji to verify: <b>{target}</b>"
+            R.heading("🔐 Emoji Captcha Verification", level=3) + "\n"
+            + R.pullquote(f"{mention(user)} — Tap the matching emoji below:") + "\n"
+            + f"Target: <b>{target}</b>"
         )
         rows = [[
             b(e, cb=f"cap_ans_{chat_id}_{user.id}_{i}", style="primary")
@@ -125,9 +125,8 @@ def _build_challenge(chat_id: int, user, mode: str):
         return text, rows
 
     text = (
-        "<b>🔐 𝘾𝙖𝙥𝙩𝙘𝙝𝙖 𝙑𝙚𝙧𝙞𝙛𝙞𝙘𝙖𝙩𝙞𝙤𝙣</b>\n\n"
-        f"{mention(user)}\n"
-        "<b>𝘠𝘰𝘶 𝘢𝘳𝘦 𝘢 𝘩𝘶𝘮𝘢𝘯 ?</b>"
+        R.heading("🔐 Captcha Verification", level=3) + "\n"
+        + R.pullquote(f"{mention(user)} — Are you human?")
     )
     rows = [[
         b("✅ 𝐘𝖾𝗌", cb=f"cap_yes_{chat_id}_{user.id}", style="success", icon="captcha_yes"),
@@ -188,21 +187,22 @@ async def _send_captcha(client: Client, message: Message, user):
                 logger.warning(f"[Captcha] rich captcha (video={with_video}) failed: {e!r}")
 
     # 2) classic: video (URL, then downloaded) with inline keyboard
+    classic = R.to_classic_html(text)
     markup = to_inline(rows)
     if url:
         try:
-            return await client.send_video(chat_id, url, caption=text, reply_markup=markup, **extra)
+            return await client.send_video(chat_id, url, caption=classic, reply_markup=markup, **extra)
         except Exception as e:
             logger.warning(f"[Captcha] send_video(url) failed: {e!r}")
         data = await _fetch_video(url)
         if data:
             try:
-                return await client.send_video(chat_id, data, caption=text, reply_markup=markup, **extra)
+                return await client.send_video(chat_id, data, caption=classic, reply_markup=markup, **extra)
             except Exception as e:
                 logger.warning(f"[Captcha] send_video(file) failed: {e!r}")
 
     # 3) text only
-    return await client.send_message(chat_id, text, reply_markup=markup, **extra)
+    return await client.send_message(chat_id, classic, reply_markup=markup, **extra)
 
 
 async def _expire(client: Client, chat_id: int, user_id: int, msg_id: int):

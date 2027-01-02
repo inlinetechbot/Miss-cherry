@@ -197,7 +197,11 @@ def _notes_page(notes: list, page: int):
         f"• {ICONS.get(n.get('type', 'text'), '📝')} <code>#{html.escape(n['name'])}</code>"
         for n in chunk
     )
-    text = f"📝 <b>Saved Notes</b> ({len(notes)} total):\n\n{lines}\n\n<i>Tap /get &lt;name&gt; or send #name</i>"
+    text = (
+        f"<h3>📝 Saved Notes ({len(notes)})</h3>\n"
+        f"<blockquote expandable>{lines}</blockquote>\n"
+        f"<aside>Send <code>#name</code> or <code>/get &lt;name&gt;</code> to fetch a note.</aside>"
+    )
     rows = page_nav_row("notes_pg", page, total)
     return text, rows
 

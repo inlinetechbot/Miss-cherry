@@ -218,17 +218,16 @@ def _mask(word: str) -> str:
 
 
 def _alert_text(kind: str, who: str, count: int, detail: str, action: str = "") -> str:
-    """The warning card:  heading / User / Warn / Reason (or the bio request)."""
-    lines = ["<b>🚨 Abuse Alert</b>" if kind == "abuse" else "<b>🔗 Bio Link Detected</b>",
-             f"<b>User :</b> {who}",
-             f"<b>Warn :</b> {count}/{WARN_LIMIT}"]
+    """The warning card: heading / User / Warn / Reason (or the bio request)."""
+    title = R.heading("🚨 Abuse Alert" if kind == "abuse" else "🔗 Bio Link Detected", level=3)
+    body = [f"<b>User:</b> {who}", f"<b>Warn:</b> {count}/{WARN_LIMIT}"]
     if kind == "abuse":
-        lines.append(f"<b>Reason :</b> <code>{html.escape(_mask(detail))}</code>")
+        body.append(f"<b>Reason:</b> <code>{html.escape(_mask(detail))}</code>")
     else:
-        lines.append("<b>Pls remove your bio link</b>")
+        body.append("<b>Please remove your bio link</b>")
     if action:
-        lines.append(action)
-    return "\n".join(lines)
+        body.append(action)
+    return title + "\n" + R.blocknote("\n".join(body))
 
 
 def _alert_rows(user_id: int = None, muted: bool = False) -> list:
@@ -259,7 +258,7 @@ async def _notice(client: Client, message: Message, text: str, user_id: int = No
             logger.warning(f"[Security] rich warning failed, using classic: {e!r}")
     if sent is None:
         try:
-            sent = await client.send_message(chat_id, text, reply_markup=to_inline(rows), **extra)
+            sent = await client.send_message(chat_id, R.to_classic_html(text), reply_markup=to_inline(rows), **extra)
         except Exception as e:
             logger.warning(f"[Security] notice failed: {e!r}")
             return

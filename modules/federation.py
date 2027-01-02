@@ -129,12 +129,14 @@ async def cmd_fedinfo(client: Client, message: Message):
     bans = await get_fed_bans(fed_id)
     await send_menu(
         message,
-        f"🌐 <b>Federation Info</b>\n\n"
-        f"• <b>Name:</b> {escape(fed['name'])}\n"
-        f"• <b>Fed ID:</b> <code>{fed_id}</code>\n"
-        f"• <b>Owner ID:</b> <code>{fed['owner_id']}</code>\n"
-        f"• <b>Connected Chats:</b> <code>{len(chats)}</code>\n"
-        f"• <b>Total Fed Bans:</b> <code>{len(bans)}</code>",
+        "<h3>🌐 Federation Info</h3>\n"
+        f"<table><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>"
+        f"<tr><td>Name</td><td>{escape(fed['name'])}</td></tr>"
+        f"<tr><td>Fed ID</td><td><code>{fed_id}</code></td></tr>"
+        f"<tr><td>Owner ID</td><td><code>{fed['owner_id']}</code></td></tr>"
+        f"<tr><td>Connected Chats</td><td><code>{len(chats)}</code></td></tr>"
+        f"<tr><td>Total Fed Bans</td><td><code>{len(bans)}</code></td></tr>"
+        f"</tbody></table>",
         [[b("✖️ Close", cb="close", style="danger", icon="close")]],
     )
 
@@ -208,7 +210,10 @@ def _fban_page(fed: dict, bans: list, page: int):
         f"• <code>{x['user_id']}</code> — {escape((x.get('reason') or '—')[:40])}"
         for x in chunk
     )
-    text = f"🚫 <b>Fed Bans: {escape(fed['name'])}</b> ({len(bans)} total)\n\n{lines}"
+    text = (
+        f"<h3>🚫 Fed Bans: {escape(fed['name'])} ({len(bans)})</h3>\n"
+        f"<blockquote expandable>{lines}</blockquote>"
+    )
     return text, page_nav_row(f"fban_pg:{fed['_id']}", page, total)
 
 
